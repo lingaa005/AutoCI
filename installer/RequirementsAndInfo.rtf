@@ -1,0 +1,24 @@
+{\rtf1\ansi\deff0
+{\fonttbl{\f0 Segoe UI;}{\f1 Consolas;}}
+{\colortbl;\red30\green41\blue59;\red79\green70\blue229;\red100\green116\blue139;}
+\fs24\b\cf2 AutoCI v1.0.0 — Zero-Config CI/CD Automation CLI\b0\cf1\par
+\fs18\cf3 Authored by Kasilingam M\cf1\par
+\par
+\fs20\b About AutoCI\b0\par
+\fs18 AutoCI automates the full local-to-production workflow for Python Flask and FastAPI projects: stack detection, isolated virtual environments, database migrations (Alembic / Flask-Migrate), hybrid pytest + custom requests API testing, OCI container packing (Podman / Docker), live deployment, and interactive HTML dashboards.\par
+\par
+\fs20\b System Requirements (Before Starting)\b0\par
+\fs18 - Windows 10 / 11 (64-bit)\par
+- Python 3.10+ installed on PATH (for target project virtual environments)\par
+- Podman or Docker Desktop (required for 'autoci pack', 'autoci deploy', and 'autoci up')\par
+- Git (optional, recommended for commit-SHA image tagging)\par
+- uv (optional, recommended for faster dependency installation)\par
+\par
+\fs20\b Getting Started After Installation\b0\par
+\fs18 1. Open a NEW PowerShell or Command Prompt window so the updated System PATH loads.\par
+2. Verify your environment:  \f1 autoci doctor\f0\par
+3. Run a full pipeline in any Flask/FastAPI folder:  \f1 autoci up . --open\f0\par
+\par
+\fs20\b License & Distribution\b0\par
+\fs18 Copyright (c) 2026 Kasilingam M. Provided as-is for local development and deployment automation. By continuing, you agree to install AutoCI into Program Files and register it on your System PATH.\par
+}

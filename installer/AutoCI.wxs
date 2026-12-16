@@ -1,0 +1,63 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package
+    Name="AutoCI"
+    Manufacturer="Kasilingam M"
+    Version="1.0.0.0"
+    UpgradeCode="9F4E2B6A-7C31-4D88-B2A1-4E5F6A7B8C9D"
+    Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Add/Remove Programs metadata -->
+    <Property Id="ARPCOMMENTS" Value="Zero-Config CI/CD Automation CLI for Flask &amp; FastAPI — Authored by Kasilingam M" />
+
+    <!-- Message displayed on the Finish dialog -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+              Value="Author: Kasilingam M | Requirements: Python 3.10+, Podman or Docker. Open a NEW terminal and run 'autoci doctor' to verify your setup." />
+
+    <!-- Full interactive MSI wizard (Welcome -> Info/Requirements -> Folder -> Progress -> Finish) + Repair/Remove UI -->
+    <WixVariable Id="WixUILicenseRtf" Value="installer\RequirementsAndInfo.rtf" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="AutoCI" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AutoCIProgramMenu" Name="AutoCI" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <Component Id="AutoCIExe" Guid="3B1C2D4E-5F6A-4789-8ABC-DEF012345678">
+        <File Id="autoci.exe" Source="dist\autoci.exe" KeyPath="yes" />
+        <Environment
+          Id="AutoCIPath"
+          Name="PATH"
+          Value="[INSTALLFOLDER]"
+          Permanent="no"
+          Part="last"
+          Action="set"
+          System="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="ShortcutComponents" Directory="AutoCIProgramMenu">
+      <Component Id="UninstallShortcut" Guid="7A8B9C0D-1E2F-4A3B-8C4D-5E6F7A8B9C0D">
+        <Shortcut Id="UninstallAutoCI"
+                  Name="Uninstall AutoCI"
+                  Description="Uninstall AutoCI CLI and remove it from System PATH"
+                  Target="[System64Folder]msiexec.exe"
+                  Arguments="/x [ProductCode]" />
+        <RemoveFolder Id="RemoveAutoCIProgramMenu" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\AutoCI" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="MainFeature" Title="AutoCI CLI" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentGroupRef Id="ShortcutComponents" />
+    </Feature>
+  </Package>
+</Wix>
