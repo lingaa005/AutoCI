@@ -10,6 +10,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from autoci import __version__
+from autoci.utils import redact_secrets, resolve_report_path, to_portable_report_path
 from autoci.models import RunResult, StageResult
 from autoci.config.env_manager import load_project_env, resolve_db_credentials
 from autoci.config.loader import build_default_config, load_config, save_config
@@ -192,7 +193,7 @@ def test(
             result=result,
             output_dir=target / config.reports.output_dir,
         )
-        report_path_str = str(report_path)
+        report_path_str = to_portable_report_path(report_path, target)
         console.print(f"[cyan]HTML Test Report:[/cyan] {report_path}")
         if open_report:
             webbrowser.open(report_path.as_uri())
@@ -213,7 +214,7 @@ def test(
                 status="passed" if c.passed else "failed",
                 duration_sec=c.duration_sec,
                 message=f"exit {c.returncode}",
-                logs=(c.stdout + ("\n" + c.stderr if c.stderr else "")).strip(),
+                logs=redact_secrets((c.stdout + ("\n" + c.stderr if c.stderr else "")).strip()),
             )
             for c in result.cases
         ],
@@ -251,7 +252,7 @@ def up(
     skip_db: bool = typer.Option(False, "--skip-db", help="Skip DB credential/migration stage."),
     open_report: bool = typer.Option(False, "--open", help="Open HTML dashboard after run."),
 ) -> None:
-    """Run the full 7-stage AutoCI pipeline and generate CLI + HTML reports."""
+    """Run the full 6-stage AutoCI pipeline and generate CLI + HTML reports."""
     target = path.resolve()
     profile, config = _load_or_build_config(target)
     run = run_full_pipeline(
@@ -265,7 +266,7 @@ def up(
     store = HistoryStore(target)
     history = [run] + store.list_runs(limit=14)
     report_path = render_html_report(run, history, target / config.reports.output_dir)
-    run.report_path = str(report_path)
+    run.report_path = to_portable_report_path(report_path, target)
     store.save_run(run)
     render_cli_summary(run, console)
     console.print(f"[cyan]HTML Dashboard:[/cyan] {report_path}")
@@ -304,10 +305,10 @@ def report(
             console.print(Panel(body, title=f"{s.name} [{s.status.upper()} | {s.duration_sec}s]", border_style=border))
 
     if open_browser:
-        html_file = Path(run.report_path) if run.report_path else None
+        html_file = resolve_report_path(run.report_path, target)
         if not html_file or not html_file.exists():
             html_file = render_html_report(run, store.list_runs(limit=15), target / config.reports.output_dir)
-            run.report_path = str(html_file)
+            run.report_path = to_portable_report_path(html_file, target)
             store.save_run(run)
         console.print(f"[green]Opening HTML Report:[/green] {html_file}")
         webbrowser.open(html_file.as_uri())
@@ -558,4 +559,8 @@ def rmi(
 
 
 if __name__ == "__main__":
-    app()
+    try:
+        app()
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Interrupted by user.[/yellow]")
+        raise SystemExit(130)

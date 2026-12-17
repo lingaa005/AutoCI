@@ -7,6 +7,7 @@ from autoci.detectors.flask import FlaskDetector
 from autoci.models import AutoCIConfig, ProjectProfile, TestCaseResult, TestSuiteResult
 from autoci.runner.executor import run_command
 from autoci.testing.live_server import LiveServer
+from autoci.utils import redact_secrets
 
 
 def _get_start_command(profile: ProjectProfile, python_bin: Path) -> list[str]:
@@ -39,8 +40,8 @@ def run_test_suite(
                 kind="pytest",
                 passed=res.success,
                 duration_sec=res.duration_sec,
-                stdout=res.stdout,
-                stderr=res.stderr,
+                stdout=redact_secrets(res.stdout),
+                stderr=redact_secrets(res.stderr),
                 returncode=res.returncode,
             )
         )
@@ -65,6 +66,19 @@ def run_test_suite(
                 }
                 for rel_script in custom_paths:
                     script_path = project_root / rel_script
+                    if not script_path.exists():
+                        cases.append(
+                            TestCaseResult(
+                                name=rel_script,
+                                kind="custom_requests",
+                                passed=False,
+                                duration_sec=0.0,
+                                stdout="",
+                                stderr=f"Custom test script not found: {rel_script}",
+                                returncode=1,
+                            )
+                        )
+                        continue
                     res = run_command([str(python_bin), str(script_path)], cwd=project_root, env=script_env)
                     cases.append(
                         TestCaseResult(
@@ -72,8 +86,8 @@ def run_test_suite(
                             kind="custom_requests",
                             passed=res.success,
                             duration_sec=res.duration_sec,
-                            stdout=res.stdout,
-                            stderr=res.stderr,
+                            stdout=redact_secrets(res.stdout),
+                            stderr=redact_secrets(res.stderr),
                             returncode=res.returncode,
                         )
                     )
@@ -85,7 +99,7 @@ def run_test_suite(
                     passed=False,
                     duration_sec=round(time.perf_counter() - start, 3),
                     stdout="",
-                    stderr=str(exc),
+                    stderr=redact_secrets(str(exc)),
                     returncode=1,
                 )
             )

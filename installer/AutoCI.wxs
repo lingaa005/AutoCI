@@ -3,7 +3,7 @@
   <Package
     Name="AutoCI"
     Manufacturer="Kasilingam M"
-    Version="1.0.0.0"
+    Version="1.0.1.0"
     UpgradeCode="9F4E2B6A-7C31-4D88-B2A1-4E5F6A7B8C9D"
     Scope="perMachine">
 
@@ -15,7 +15,7 @@
 
     <!-- Message displayed on the Finish dialog -->
     <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
-              Value="Author: Kasilingam M | Requirements: Python 3.10+, Podman or Docker. Open a NEW terminal and run 'autoci doctor' to verify your setup." />
+              Value="Author: Kasilingam M | Requirements: Python 3.11+, Podman or Docker. Open a NEW terminal and run 'autoci doctor' to verify your setup." />
 
     <!-- Full interactive MSI wizard (Welcome -> Info/Requirements -> Folder -> Progress -> Finish) + Repair/Remove UI -->
     <WixVariable Id="WixUILicenseRtf" Value="installer\RequirementsAndInfo.rtf" />

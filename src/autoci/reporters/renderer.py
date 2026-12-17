@@ -1,15 +1,22 @@
+from datetime import datetime, timezone
 from pathlib import Path
-from jinja2 import Template
+import uuid
+
+from jinja2 import Environment
 from rich.console import Console
 from rich.table import Table
 
 from autoci.models import RunResult
 from autoci.utils import resource_path
 
+_JINJA_ENV = Environment(autoescape=True)
+
 
 def render_cli_summary(run: RunResult, console: Console) -> None:
     color = "green" if run.status == "passed" else "red"
-    table = Table(title=f"AutoCI Pipeline Summary — {run.project_name} [{color}]{run.status.upper()}[/{color}] ({run.duration_sec}s)")
+    table = Table(
+        title=f"AutoCI Pipeline Summary - {run.project_name} [{color}]{run.status.upper()}[/{color}] ({run.duration_sec}s)"
+    )
     table.add_column("Stage", style="cyan")
     table.add_column("Status", style="bold")
     table.add_column("Duration", justify="right")
@@ -29,7 +36,7 @@ def render_cli_summary(run: RunResult, console: Console) -> None:
 def render_html_report(run: RunResult, history: list[RunResult], output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     tpl_path = resource_path("reporters/templates/dashboard.html.j2")
-    tpl = Template(tpl_path.read_text(encoding="utf-8"))
+    tpl = _JINJA_ENV.from_string(tpl_path.read_text(encoding="utf-8"))
     html = tpl.render(run=run, history=history)
 
     report_file = output_dir / f"run-{run.run_id}.html"
@@ -38,18 +45,16 @@ def render_html_report(run: RunResult, history: list[RunResult], output_dir: Pat
     latest_file.write_text(html, encoding="utf-8")
     return report_file
 
+
 def render_test_html_report(
     project_name: str,
     framework: str,
     result,
     output_dir: Path,
 ) -> Path:
-    from datetime import datetime, timezone
-    import uuid
-
     output_dir.mkdir(parents=True, exist_ok=True)
     tpl_path = resource_path("reporters/templates/test_report.html.j2")
-    tpl = Template(tpl_path.read_text(encoding="utf-8"))
+    tpl = _JINJA_ENV.from_string(tpl_path.read_text(encoding="utf-8"))
 
     passed_count = result.total - result.failed
     pass_rate = round((passed_count / result.total) * 100, 1) if result.total else 100.0

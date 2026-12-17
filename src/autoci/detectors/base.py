@@ -1,5 +1,6 @@
 import ast
 import re
+import tomllib
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Optional
@@ -22,6 +23,13 @@ DB_DRIVERS = {
 }
 
 
+def _extract_pkg_name(spec: str) -> str:
+    clean = spec.strip().split("#")[0].strip()
+    if not clean or clean.startswith("-"):
+        return ""
+    return re.split(r"[=<>!~\[\s;@]", clean)[0].lower()
+
+
 def read_dependencies(root: Path) -> tuple[Optional[str], set[str]]:
     deps: set[str] = set()
     req_file = root / "requirements.txt"
@@ -29,18 +37,46 @@ def read_dependencies(root: Path) -> tuple[Optional[str], set[str]]:
 
     if req_file.exists():
         for line in req_file.read_text(encoding="utf-8-sig", errors="ignore").splitlines():
-            clean = line.strip().split("#")[0].strip()
-            if not clean or clean.startswith("-"):
-                continue
-            pkg = re.split(r"[=<>!~\[\s;]", clean)[0].lower()
+            pkg = _extract_pkg_name(line)
             if pkg:
                 deps.add(pkg)
         return "requirements.txt", deps
 
     if pyproject_file.exists():
-        text = pyproject_file.read_text(encoding="utf-8-sig", errors="ignore").lower()
-        for token in re.findall(r'"([a-z0-9_\-]+)', text):
-            deps.add(token)
+        try:
+            data = tomllib.loads(pyproject_file.read_text(encoding="utf-8-sig", errors="ignore"))
+        except (tomllib.TOMLDecodeError, OSError):
+            return "pyproject.toml", deps
+
+        project = data.get("project", {})
+        for item in project.get("dependencies", []):
+            if isinstance(item, str):
+                pkg = _extract_pkg_name(item)
+                if pkg:
+                    deps.add(pkg)
+
+        for group in project.get("optional-dependencies", {}).values():
+            if isinstance(group, list):
+                for item in group:
+                    if isinstance(item, str):
+                        pkg = _extract_pkg_name(item)
+                        if pkg:
+                            deps.add(pkg)
+
+        for group in data.get("dependency-groups", {}).values():
+            if isinstance(group, list):
+                for item in group:
+                    if isinstance(item, str):
+                        pkg = _extract_pkg_name(item)
+                        if pkg:
+                            deps.add(pkg)
+
+        poetry_deps = data.get("tool", {}).get("poetry", {}).get("dependencies", {})
+        if isinstance(poetry_deps, dict):
+            for name in poetry_deps:
+                if name.lower() != "python":
+                    deps.add(name.lower())
+
         return "pyproject.toml", deps
 
     return None, deps
@@ -59,7 +95,7 @@ def extract_imports(py_file: Path) -> set[str]:
     imports: set[str] = set()
     try:
         tree = ast.parse(py_file.read_text(encoding="utf-8-sig", errors="ignore"))
-    except SyntaxError:
+    except (SyntaxError, ValueError, OSError):
         return imports
 
     for node in ast.walk(tree):

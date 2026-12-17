@@ -1,8 +1,8 @@
 <WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="en-US">
-  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}Welcome to AutoCI v1.0.0 Setup" />
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}Welcome to AutoCI v1.0.1 Setup" />
   <String Id="WelcomeDlgDescription" Value="AutoCI is a zero-config CI/CD automation CLI for Flask and FastAPI projects, authored by Kasilingam M.&#13;&#10;&#13;&#10;Click Next to view system requirements and install AutoCI on your computer." />
   <String Id="LicenseAgreementDlgTitle" Value="{\WixUI_Font_Title}Project Info, Requirements &amp; License" />
   <String Id="LicenseAgreementDlgDescription" Value="Review the system requirements (Python, Podman/Docker) and usage terms before installing." />
-  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}AutoCI v1.0.0 Installation Complete" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}AutoCI v1.0.1 Installation Complete" />
   <String Id="ExitDialogDescription" Value="Thank you for installing AutoCI (Author: Kasilingam M).&#13;&#10;&#13;&#10;AutoCI has been added to your System PATH. Click Finish to exit Setup." />
 </WixLocalization>

@@ -4,13 +4,15 @@
 
 **Zero-Config, Portable CI/CD Automation CLI for Python Flask & FastAPI**
 
-[![Version](https://img.shields.io/badge/version-1.0.0-6366f1?style=for-the-badge)](https://github.com/)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Version](https://img.shields.io/badge/version-1.0.1-6366f1?style=for-the-badge)](https://github.com/lingaa005/AutoCI/releases)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Container](https://img.shields.io/badge/Podman%20%7C%20Docker-Ready-892ca0?style=for-the-badge&logo=podman&logoColor=white)](https://podman.io)
-[![Platform](https://img.shields.io/badge/Windows-x64%20MSI-0078d6?style=for-the-badge&logo=windows&logoColor=white)](#installation)
+[![Platform](https://img.shields.io/badge/Windows-x64%20MSI-0078d6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lingaa005/AutoCI/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
 
 *From raw source code to tested, migrated, containerized, and live-deployed services — in a single command.*
+
+[📥 Download MSI Installer](https://github.com/lingaa005/AutoCI/releases) • [📘 User Guide (PDF)](AutoCI_User_Guide.pdf) • [📝 Changelog](CHANGELOG.md)
 
 </div>
 
@@ -18,17 +20,17 @@
 
 ## ✨ What is AutoCI?
 
-**AutoCI** is a standalone, zero-configuration CLI tool that brings a complete local-to-production CI/CD pipeline to **Flask** and **FastAPI** projects without needing complex YAML pipelines, cloud runners, or manual boilerplate.
+**AutoCI** is a standalone, zero-configuration CLI tool that brings a complete local-to-production CI/CD pipeline to **Flask** and **FastAPI** projects without complex YAML pipelines, cloud runners, or manual boilerplate.
 
 ### 🔥 Key Highlights
 
-* 🔍 **Zero-Config Detection** — Automatically detects Flask/FastAPI entrypoints, dependency files, migration folders, and test suites.
+* 🔍 **Zero-Config Detection** — AST-scans Flask/FastAPI entrypoints, `requirements.txt` / `pyproject.toml` (via stdlib `tomllib`), migration folders, and test suites.
 * ⚡ **Smart Dependency Caching** — Uses `uv` (with `venv`/`pip` fallback) and SHA-256 hashing to skip redundant installs.
-* 🗄️ **Interactive DB & Migrations** — Loads `.env` credentials or prompts interactively, pings the database, and runs Alembic / Flask-Migrate.
+* 🗄️ **Interactive DB & Migrations** — Loads `.env` credentials or prompts interactively, pings the database, redacts secrets from logs, and runs Alembic / Flask-Migrate.
 * 🧪 **Hybrid Test Runner** — Executes `pytest` suites **and** custom `requests`/`httpx` live API scripts against a managed background server.
-* 📦 **Offline-Safe Container Packing** — Auto-generates `uv`-powered Containerfiles and `.dockerignore`/`.containerignore`, builds locally, and deploys with `--pull=never`.
-* 📊 **Rich CLI & Interactive HTML Reports** — Tracks every `up` and `test` run in SQLite (`.autoci/history.db`) with searchable HTML dashboards and CLI log inspection.
-* 💿 **Distributable Windows MSI** — Ships as a single `AutoCI-1.0.0-Setup.msi` installer with automatic System `PATH` registration and clean uninstall support.
+* 📦 **Offline-Safe Container Packing** — Auto-generates pinned `uv`-powered Containerfiles (supporting both `requirements.txt` and `pyproject.toml`) and `.dockerignore`/`.containerignore`, builds locally, and deploys with `--pull=never`.
+* 📊 **Rich CLI & Interactive HTML Reports** — Tracks every `up` and `test` run in SQLite (`.autoci/history.db`) with portable relative report paths and XSS-safe autoescaped HTML dashboards.
+* 💿 **Distributable Windows MSI** — Ships as a self-contained `AutoCI-1.0.1-Setup.msi` installer with automatic System `PATH` registration, clean uninstall support, and SHA-256 release checksums.
 
 ---
 
@@ -49,8 +51,8 @@
 
 | Requirement | Purpose | Status |
 | :--- | :--- | :---: |
-| **Windows 10 / 11 (64-bit)** | Supported OS for `AutoCI-1.0.0-Setup.msi` | Required |
-| **Python 3.10+** | Creating target project `.venv` environments | Required |
+| **Windows 10 / 11 (64-bit)** | Supported OS for `AutoCI-1.0.1-Setup.msi` | Required |
+| **Python 3.11+** | Creating target project `.venv` environments | Required |
 | **Podman or Docker** | Building images (`pack`) and running containers (`deploy`, `up`) | Required for Containers |
 | **Git** | Automatic commit-SHA image tagging | Recommended |
 | **uv** | 5–10× faster virtual environments & container builds | Optional |
@@ -60,18 +62,18 @@
 ## 💿 Installation
 
 ### Option 1: Windows Installer (Recommended)
-1. Download and double-click **`AutoCI-1.0.0-Setup.msi`**.
-2. Follow the setup wizard (`C:\Program Files\AutoCI` is automatically added to System `PATH`).
+1. Download **`AutoCI-1.0.1-Setup.msi`** (and optionally verify against `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/lingaa005/AutoCI/releases).
+2. Double-click the installer (`C:\Program Files\AutoCI` is automatically added to System `PATH`).
 3. Open a **new** PowerShell or Command Prompt window and verify:
    ```powershell
    autoci version
    autoci doctor
    ```
 
-### Option 2: Build from Source
+### Option 2: Install from Source
 ```powershell
-git clone <your-repo-url>
-cd autoci
+git clone https://github.com/lingaa005/AutoCI.git
+cd AutoCI
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e .
@@ -108,9 +110,9 @@ autoci clearenv . --caches -y
 | Command | Key Flags | Description |
 | :--- | :--- | :--- |
 | `autoci up [path]` | `--engine`, `--no-deploy`, `--skip-db`, `--open` | Run the full 6-stage CI/CD pipeline + HTML dashboard. |
-| `autoci init [path]` | — | Auto-detect stack and generate `autoci.yaml`. |
+| `autoci init [path]` | `--force` (`-f`) | Auto-detect stack and generate `autoci.yaml`. |
 | `autoci doctor` | — | Verify Python, `uv`, Git, Podman, and Docker availability. |
-| `autoci version` | — | Display installed AutoCI version (`v1.0.0`). |
+| `autoci version` | — | Display installed AutoCI version (`v1.0.1`). |
 
 ### 🐍 Environment & Database
 | Command | Key Flags | Description |
@@ -118,7 +120,7 @@ autoci clearenv . --caches -y
 | `autoci env [path]` | `--manager` | Create `.venv` and install dependencies. |
 | `autoci setenv [path]` | `--manager`, `--force` (`-f`) | Standalone `.venv` setup & dependency sync (bypasses full pipeline). |
 | `autoci clearenv [path]` | `--caches`, `--yes` (`-y`) | Delete `.venv` and Python caches to free disk space. |
-| `autoci migrate [path]` | — | Resolve DB credentials (`.env` or prompt), ping DB, and run migrations. |
+| `autoci migrate [path]` | `--reconfigure-db` | Resolve DB credentials (`.env` or prompt), ping DB, and run migrations. |
 
 ### 🧪 Testing & Reports
 | Command | Key Flags | Description |
@@ -140,7 +142,7 @@ autoci clearenv . --caches -y
 
 ## 🏗️ Building the Distributable Release (`.exe` + `.msi`)
 
-To compile the standalone `autoci.exe` (via PyInstaller) and `AutoCI-1.0.0-Setup.msi` (via WiX Toolset v5):
+To run the test suite and compile `autoci.exe`, `AutoCI-1.0.1-Setup.msi`, and `SHA256SUMS.txt`:
 
 ```powershell
 .\build_release.ps1
@@ -148,7 +150,8 @@ To compile the standalone `autoci.exe` (via PyInstaller) and `AutoCI-1.0.0-Setup
 
 Outputs are created in `dist/`:
 * `dist\autoci.exe` — Standalone portable executable.
-* `dist\AutoCI-1.0.0-Setup.msi` — Self-contained Windows installer & uninstaller.
+* `dist\AutoCI-1.0.1-Setup.msi` — Self-contained Windows installer & uninstaller.
+* `dist\SHA256SUMS.txt` — SHA-256 verification checksums for release artifacts.
 
 ---
 

@@ -12,8 +12,8 @@ MANIFEST
 # --- Virtual Environments ---
 .venv/
 venv/
-ENV/
-env/
+/env/
+/env/
 
 # --- Testing & Linters ---
 .pytest_cache/
